@@ -45,7 +45,7 @@ class _P extends CustomPainter {
           c.drawCircle(Offset(x(du), y), 11, Paint()..color = card.col);
           c.drawCircle(Offset(x(du), y), 4, Paint()..color = Colors.white);
           final lx = x(du);
-          if (labels.every((l) => (l - lx).abs() > 50)) _text(c, 'dena ${fmt(du)}', Offset(lx, y - 26), w: FontWeight.w800);
+          if (labels.every((l) => (l - lx).abs() > 50)) _text(c, 'pay ${fmt(du)}', Offset(lx, y - 26), w: FontWeight.w800);
           labels.add(lx);
         }
       }

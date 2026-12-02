@@ -60,9 +60,9 @@ class _HomeState extends State<Home> {
         animation: Plan.i,
         builder: (context, _) => Scaffold(
           appBar: AppBar(
-            title: Text(['Chakkar plan', 'Card Planner', 'Kharche', 'Mere cards'][_tab], style: const TextStyle(fontWeight: FontWeight.w700)),
+            title: Text(['Card rotation', 'Card Planner', 'Spends', 'My cards'][_tab], style: const TextStyle(fontWeight: FontWeight.w700)),
             actions: [
-              IconButton(tooltip: 'Yaad dahani & backup', icon: const Icon(Icons.settings_outlined),
+              IconButton(tooltip: 'Reminders & backup', icon: const Icon(Icons.settings_outlined),
                   onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsPage()))),
             ],
           ),
@@ -77,14 +77,14 @@ class _HomeState extends State<Home> {
                   ? null
                   : FloatingActionButton.extended(
                       backgroundColor: navy, foregroundColor: Colors.white,
-                      onPressed: () => addSpend(context), icon: const Icon(Icons.add), label: const Text('Kharcha likhein')),
+                      onPressed: () => addSpend(context), icon: const Icon(Icons.add), label: const Text('Add spend')),
           bottomNavigationBar: NavigationBar(
             selectedIndex: _tab,
             onDestinationSelected: (i) => setState(() => _tab = i),
             destinations: const [
-              NavigationDestination(icon: Icon(Icons.sync_alt), selectedIcon: Icon(Icons.sync_alt), label: 'Chakkar'),
-              NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: 'Aaj'),
-              NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'Kharche'),
+              NavigationDestination(icon: Icon(Icons.sync_alt), selectedIcon: Icon(Icons.sync_alt), label: 'Rotation'),
+              NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: 'Today'),
+              NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'Spends'),
               NavigationDestination(icon: Icon(Icons.credit_card_outlined), selectedIcon: Icon(Icons.credit_card), label: 'Cards'),
             ],
           ),
@@ -118,9 +118,9 @@ class Dashboard extends StatelessWidget {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.credit_card, size: 64, color: navy),
             const SizedBox(height: 12),
-            const Text('Pehle apne cards daalein', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            const Text('Add your cards first', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
-            const Text('Bas 2 tareekhen chahiye: bill kis din aata hai, aur kis din tak bharna hai.',
+            const Text('You only need 2 dates for each card: the day the bill comes, and the last day to pay.',
                 textAlign: TextAlign.center, style: TextStyle(color: muted)),
             const SizedBox(height: 16),
             FilledButton.icon(onPressed: () => editCard(context, null), icon: const Icon(Icons.add_card), label: const Text('Add card')),
@@ -136,27 +136,27 @@ class Dashboard extends StatelessWidget {
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(color: navy, borderRadius: BorderRadius.circular(18)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Aaj yeh card chalayein', style: TextStyle(color: Color(0xFFC8D1E6))),
+          const Text('Use this card today', style: TextStyle(color: Color(0xFFC8D1E6))),
           Row(children: [
             Container(width: 14, height: 14, decoration: BoxDecoration(color: best.col, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2))),
             const SizedBox(width: 8),
             Expanded(child: Text(best.name, style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800))),
           ]),
           const SizedBox(height: 4),
-          Text('Payment ke liye ${p.freeDays(best, today)} din milenge', style: const TextStyle(color: gold, fontSize: 20, fontWeight: FontWeight.w700)),
+          Text('${p.freeDays(best, today)} days until you must pay', style: const TextStyle(color: gold, fontSize: 20, fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
-          Text('Aaj ka kharcha ${fmt(cy.stmt)} ke bill mein aayega, ${fmtY(cy.due)} tak dena hai.', style: const TextStyle(color: Color(0xFFE2E7F2))),
+          Text('A spend today goes on the ${fmt(cy.stmt)} bill. Pay by ${fmtY(cy.due)}.', style: const TextStyle(color: Color(0xFFE2E7F2))),
           if (next.isNotEmpty) ...[
             const SizedBox(height: 10),
-            Text('Agla bill: ${next.first.$1.name} — ${fmt(next.first.$2.due)} tak '
-                '(${next.first.$2.left == 0 ? 'aaj aakhri din' : '${next.first.$2.left} din baqi'})',
+            Text('Next bill: ${next.first.$1.name} — pay by ${fmt(next.first.$2.due)} '
+                '(${next.first.$2.left == 0 ? 'last day today' : '${next.first.$2.left} days left'})',
                 style: TextStyle(color: next.first.$2.left <= 3 ? const Color(0xFFFF8A80) : Colors.white, fontWeight: FontWeight.w600)),
           ],
         ]),
       ),
       const SizedBox(height: 14),
       box(pad: const EdgeInsets.fromLTRB(12, 14, 12, 10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Agle 7 haftay', style: TextStyle(fontWeight: FontWeight.w700)),
+        const Text('Next 7 weeks', style: TextStyle(fontWeight: FontWeight.w700)),
         const SizedBox(height: 6),
         Timeline(plan: p, today: today),
         const SizedBox(height: 6),
@@ -164,17 +164,17 @@ class Dashboard extends StatelessWidget {
           for (final c in p.cards)
             Chip(
               avatar: CircleAvatar(backgroundColor: c.col, radius: 6),
-              label: Text('${c.name}: ${p.freeDays(c, today)} din'),
+              label: Text('${c.name}: ${p.freeDays(c, today)} days'),
               visualDensity: VisualDensity.compact,
             ),
         ]),
       ])),
       const SizedBox(height: 18),
-      const Text('Bills', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+      const Text('Bills to pay', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
       const SizedBox(height: 8),
       for (final b in bills) Padding(padding: const EdgeInsets.only(bottom: 12), child: BillCard(card: b.$1, bill: b.$2)),
       const SizedBox(height: 6),
-      const Text('Is bill ka kharcha', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+      const Text('Spent this bill', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
       const SizedBox(height: 8),
       for (final c in p.cards) Padding(padding: const EdgeInsets.only(bottom: 12), child: _usage(p, c, today)),
     ]);
@@ -186,7 +186,7 @@ class Dashboard extends StatelessWidget {
     return box(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [CircleAvatar(backgroundColor: c.col, radius: 6), const SizedBox(width: 8),
         Text(c.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))]),
-      Text('${fmt(cy.from)} se ${fmt(cy.stmt)} tak · ${fmt(cy.due)} tak dena', style: const TextStyle(color: muted)),
+      Text('${fmt(cy.from)} – ${fmt(cy.stmt)} · pay by ${fmt(cy.due)}', style: const TextStyle(color: muted)),
       const SizedBox(height: 4),
       Text(pkr(used), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
       if (c.limit > 0) ...[
@@ -194,7 +194,7 @@ class Dashboard extends StatelessWidget {
         ClipRRect(borderRadius: BorderRadius.circular(6),
             child: LinearProgressIndicator(value: pct, minHeight: 10, backgroundColor: const Color(0xFFE6E8EC), color: pct > .7 ? red : c.col)),
         const SizedBox(height: 4),
-        Text('Limit ${pkr(c.limit)} mein se ${(pct * 100).round()}% istemal', style: const TextStyle(color: muted, fontSize: 13)),
+        Text('${(pct * 100).round()}% of ${pkr(c.limit)} limit used', style: const TextStyle(color: muted, fontSize: 13)),
       ],
     ]));
   }
@@ -211,9 +211,9 @@ class BillCard extends StatelessWidget {
     final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
       title: Text('${card.name} — ${fmt(bill.stmt)} bill'),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: a, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Bill ki raqam (Rs)')),
+        TextField(controller: a, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Bill amount (Rs)')),
         const SizedBox(height: 10),
-        TextField(controller: m, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Kam az kam raqam (Rs, zaroori nahi)')),
+        TextField(controller: m, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Minimum to pay (Rs, optional)')),
       ]),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
@@ -229,33 +229,33 @@ class BillCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final b = bill;
     final status = b.paid
-        ? const Text('Bhar diya ✓', style: TextStyle(color: green, fontWeight: FontWeight.w700))
+        ? const Text('Paid ✓', style: TextStyle(color: green, fontWeight: FontWeight.w700))
         : b.left < 0
-            ? Text('Tareekh guzar gayi — ${-b.left} din upar', style: const TextStyle(color: red, fontWeight: FontWeight.w700))
-            : Text(b.left == 0 ? 'Aaj aakhri din!' : '${b.left} din baqi',
+            ? Text('Late by ${-b.left} days', style: const TextStyle(color: red, fontWeight: FontWeight.w700))
+            : Text(b.left == 0 ? 'Last day today!' : '${b.left} days left',
                 style: TextStyle(color: b.left <= 3 ? red : navy, fontWeight: FontWeight.w700));
     return box(top: card.col, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
         Expanded(child: Text(card.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17))),
         if (card.last.isNotEmpty) Text('•••• ${card.last}', style: const TextStyle(color: muted)),
       ]),
-      Text('${b.upcoming ? 'Agla bill' : 'Bill'} ${fmt(b.stmt)} · ${fmtY(b.due)} tak bharna', style: const TextStyle(color: muted)),
+      Text('${b.upcoming ? 'Next bill' : 'Bill'} of ${fmt(b.stmt)} · pay by ${fmtY(b.due)}', style: const TextStyle(color: muted)),
       const SizedBox(height: 6),
       Text(pkr(b.amount), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
-      Text(b.estimated ? 'Aap ke likhe kharchon ka andaza — asal raqam "Raqam" daba kar likhein' : 'Bill ki raqam${b.min != null ? ' · kam az kam ${pkr(b.min!)}' : ''}',
+      Text(b.estimated ? 'Guess from your spends — tap "Amount" to type the real bill' : 'Bill amount${b.min != null ? ' · minimum ${pkr(b.min!)}' : ''}',
           style: const TextStyle(color: muted, fontSize: 13)),
       const SizedBox(height: 6),
       status,
       const SizedBox(height: 10),
       Row(children: [
-        OutlinedButton.icon(onPressed: () => _amounts(context), icon: const Icon(Icons.edit, size: 18), label: const Text('Raqam')),
+        OutlinedButton.icon(onPressed: () => _amounts(context), icon: const Icon(Icons.edit, size: 18), label: const Text('Amount')),
         const SizedBox(width: 8),
         b.paid
-            ? OutlinedButton(onPressed: () => Plan.i.setBill(b.key, {'paid': false, 'paidOn': null}), child: const Text('Abhi nahi bhara'))
+            ? OutlinedButton(onPressed: () => Plan.i.setBill(b.key, {'paid': false, 'paidOn': null}), child: const Text('Not paid'))
             : FilledButton.icon(
                 style: FilledButton.styleFrom(backgroundColor: green),
                 onPressed: () => Plan.i.setBill(b.key, {'paid': true, 'paidOn': iso(DateTime.now())}),
-                icon: const Icon(Icons.check), label: const Text('Bill bhar diya')),
+                icon: const Icon(Icons.check), label: const Text('Paid')),
       ]),
     ]));
   }
@@ -274,7 +274,7 @@ Future<void> addSpend(BuildContext context) async {
       return Padding(
         padding: EdgeInsets.fromLTRB(18, 18, 18, MediaQuery.of(ctx).viewInsets.bottom + 18),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('Kharcha likhein', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          const Text('Add spend', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
           Wrap(spacing: 8, children: [
             for (final k in p.cards)
@@ -285,23 +285,23 @@ Future<void> addSpend(BuildContext context) async {
               ),
           ]),
           const SizedBox(height: 12),
-          TextField(controller: amt, autofocus: true, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Raqam (Rs)')),
+          TextField(controller: amt, autofocus: true, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Amount (Rs)')),
           const SizedBox(height: 10),
-          TextField(controller: note, decoration: const InputDecoration(labelText: 'Kis cheez ka (jaise Airblue ticket)')),
+          TextField(controller: note, decoration: const InputDecoration(labelText: 'For what (e.g. Airblue ticket)')),
           const SizedBox(height: 10),
           OutlinedButton.icon(
-            icon: const Icon(Icons.event), label: Text('Tareekh: ${fmtY(date)}'),
+            icon: const Icon(Icons.event), label: Text('Date: ${fmtY(date)}'),
             onPressed: () async {
               final d = await showDatePicker(context: ctx, initialDate: date, firstDate: DateTime(2020), lastDate: DateTime(2100));
               if (d != null) set(() => date = d);
             },
           ),
           const SizedBox(height: 8),
-          Text('Yeh ${fmt(p.cycleOf(c, date).stmt)} ke bill mein aayega — ${fmtY(p.cycleOf(c, date).due)} tak dena',
+          Text('Goes on the ${fmt(p.cycleOf(c, date).stmt)} bill — pay by ${fmtY(p.cycleOf(c, date).due)}',
               style: const TextStyle(color: muted)),
           const SizedBox(height: 14),
           FilledButton(style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)), onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Save karein')),
+              child: const Text('Save')),
         ]),
       );
     }),
@@ -320,7 +320,7 @@ class SpendsPage extends StatelessWidget {
     final list = [...p.spends]..sort((a, b) => b.date.compareTo(a.date));
     if (list.isEmpty) {
       return const Center(child: Padding(padding: EdgeInsets.all(28),
-          child: Text('Abhi koi kharcha nahi.\n"Kharcha likhein" dabayein — app batayegi kis bill mein aayega.', textAlign: TextAlign.center, style: TextStyle(color: muted))));
+          child: Text('No spends yet.\nTap "Add spend" — the app shows which bill it goes on.', textAlign: TextAlign.center, style: TextStyle(color: muted))));
     }
     return ListView.separated(
       padding: const EdgeInsets.only(bottom: 100),
@@ -339,7 +339,7 @@ class SpendsPage extends StatelessWidget {
             tileColor: Colors.white,
             leading: CircleAvatar(backgroundColor: (c?.col ?? muted).withAlpha(36), child: Icon(Icons.credit_card, color: c?.col ?? muted)),
             title: Text(s.note.isEmpty ? (c?.name ?? 'Card') : s.note, style: const TextStyle(fontWeight: FontWeight.w600)),
-            subtitle: Text('${fmtY(fromIso(s.date))} · ${c?.name ?? ''}${cy != null ? ' · ${fmt(cy.due)} tak dena' : ''}'),
+            subtitle: Text('${fmtY(fromIso(s.date))} · ${c?.name ?? ''}${cy != null ? ' · pay by ${fmt(cy.due)}' : ''}'),
             trailing: Text(pkr(s.amount), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
           ),
         );
@@ -405,9 +405,9 @@ class _CardWizardState extends State<CardWizard> {
 
   void _next() {
     setState(() => _err = null);
-    if (_step == 0 && _name.text.trim().isEmpty) { setState(() => _err = 'Card ka naam likhein'); return; }
-    if (_step == 1 && _bill == null) { setState(() => _err = 'Bill ka din chunein'); return; }
-    if (_step == 2 && _due == null) { setState(() => _err = 'Payment ki aakhri tareekh chunein'); return; }
+    if (_step == 0 && _name.text.trim().isEmpty) { setState(() => _err = 'Type the card name'); return; }
+    if (_step == 1 && _bill == null) { setState(() => _err = 'Tap the day your bill comes'); return; }
+    if (_step == 2 && _due == null) { setState(() => _err = 'Tap the last day to pay'); return; }
     if (_step < 3) { setState(() => _step++); return; }
     final p = Plan.i, v = _draft;
     final i = p.cards.indexWhere((x) => x.id == v.id);
@@ -428,13 +428,13 @@ class _CardWizardState extends State<CardWizard> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: const Color(0xFFEFF5FF), borderRadius: BorderRadius.circular(14)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Misaal', style: TextStyle(fontWeight: FontWeight.w800, color: navy)),
+        const Text('Example', style: TextStyle(fontWeight: FontWeight.w800, color: navy)),
         const SizedBox(height: 6),
-        Text('• ${fmt(bill)} ko card chalaya → ${fmt(cyA.due)} tak dena (${days(bill, cyA.due)} din)'),
-        Text('• ${fmt(dayAfter)} ko card chalaya → ${fmt(cyB.due)} tak dena (${days(dayAfter, cyB.due)} din) ✓',
+        Text('• Use the card on ${fmt(bill)} → pay by ${fmt(cyA.due)} (${days(bill, cyA.due)} days)'),
+        Text('• Use the card on ${fmt(dayAfter)} → pay by ${fmt(cyB.due)} (${days(dayAfter, cyB.due)} days) ✓',
             style: const TextStyle(fontWeight: FontWeight.w700, color: green)),
         const SizedBox(height: 4),
-        const Text('Bill aane ke agle din card chalana sab se faidemand hai.', style: TextStyle(color: muted, fontSize: 13)),
+        const Text('Using the card the day after the bill comes gives you the most time.', style: TextStyle(color: muted, fontSize: 13)),
       ]),
     );
   }
@@ -450,11 +450,11 @@ class _CardWizardState extends State<CardWizard> {
   Widget build(BuildContext context) {
     final pages = [
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _q('Card ka naam?', 'Jo naam aap ko yaad rahe, jaise "Alfalah Visa" ya "Meezan".'),
+        _q('Card name?', 'Any name you will remember, like "Alfalah" or "UBL".'),
         TextField(controller: _name, autofocus: widget.card == null, textCapitalization: TextCapitalization.words,
-            style: const TextStyle(fontSize: 18), decoration: const InputDecoration(hintText: 'Card ka naam')),
+            style: const TextStyle(fontSize: 18), decoration: const InputDecoration(hintText: 'Card name')),
         const SizedBox(height: 18),
-        const Text('Rang chunein', style: TextStyle(fontWeight: FontWeight.w700)),
+        const Text('Pick a colour', style: TextStyle(fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
         Wrap(spacing: 12, children: [
           for (final e in cardColors.entries)
@@ -467,33 +467,33 @@ class _CardWizardState extends State<CardWizard> {
         ]),
       ]),
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _q('Bill har mahine kis tareekh ko aata hai?',
-            'Bank ki statement par "Statement Date" likha hota hai. Sirf din chunein, jaise 12.'),
+        _q('Which day does the bill come every month?',
+            'On your bank statement it is called "Statement Date". Tap only the day, e.g. 9.'),
         DayGrid(value: _bill, color: _col, onPick: (d) => setState(() => _bill = d)),
       ]),
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _q('Bill kis tareekh tak bharna hota hai?',
-            'Statement par "Payment Due Date" likha hota hai. Sirf din chunein, jaise 30.'),
+        _q('Last day to pay the bill?',
+            'On your statement it is called "Payment Due Date". Tap only the day, e.g. 30.'),
         DayGrid(value: _due, color: _col, onPick: (d) => setState(() => _due = d)),
         _example(),
       ]),
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _q('Aakhri baatein (zaroori nahi)', 'Chahein to khaali chhor dein.'),
+        _q('Last details (optional)', 'You can leave these empty.'),
         TextField(controller: _limit, keyboardType: TextInputType.number, style: const TextStyle(fontSize: 18),
-            decoration: const InputDecoration(labelText: 'Card ki limit (Rs)', hintText: 'jaise 180000')),
+            decoration: const InputDecoration(labelText: 'Card limit (Rs)', hintText: 'e.g. 180000')),
         const SizedBox(height: 12),
         TextField(controller: _last, keyboardType: TextInputType.number, maxLength: 4, style: const TextStyle(fontSize: 18),
-            decoration: const InputDecoration(labelText: 'Card ke aakhri 4 number', hintText: 'jaise 7721')),
+            decoration: const InputDecoration(labelText: 'Last 4 digits of the card', hintText: 'e.g. 7721')),
         _example(),
       ]),
     ];
     return Scaffold(
-      appBar: AppBar(title: Text(widget.card == null ? 'Naya card' : 'Card badlein')),
+      appBar: AppBar(title: Text(widget.card == null ? 'New card' : 'Edit card')),
       body: SafeArea(
         child: Column(children: [
           LinearProgressIndicator(value: (_step + 1) / 4, color: _col, backgroundColor: const Color(0xFFE3E7EE), minHeight: 5),
           Expanded(child: ListView(padding: const EdgeInsets.all(20), children: [
-            Text('Qadam ${_step + 1} / 4', style: const TextStyle(color: muted, fontWeight: FontWeight.w600)),
+            Text('RotStep ${_step + 1} of 4', style: const TextStyle(color: muted, fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             pages[_step],
             if (_err != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_err!, style: const TextStyle(color: red, fontSize: 15))),
@@ -503,14 +503,14 @@ class _CardWizardState extends State<CardWizard> {
             child: Row(children: [
               if (_step > 0)
                 Expanded(child: OutlinedButton(style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                    onPressed: () => setState(() { _step--; _err = null; }), child: const Text('Peeche'))),
+                    onPressed: () => setState(() { _step--; _err = null; }), child: const Text('Back'))),
               if (_step > 0) const SizedBox(width: 12),
               Expanded(
                 flex: 2,
                 child: FilledButton(
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), backgroundColor: _col),
                   onPressed: _next,
-                  child: Text(_step < 3 ? 'Aage' : 'Save karein', style: const TextStyle(fontSize: 17)),
+                  child: Text(_step < 3 ? 'Next' : 'Save', style: const TextStyle(fontSize: 17)),
                 ),
               ),
             ]),
@@ -529,7 +529,7 @@ class CardsPage extends StatelessWidget {
     return ListView(padding: const EdgeInsets.fromLTRB(14, 14, 14, 100), children: [
       if (p.cards.isEmpty)
         const Padding(padding: EdgeInsets.all(20),
-            child: Text('No cards yet. Tap "Add card" and type the bill date and due date from your statement.', textAlign: TextAlign.center, style: TextStyle(color: muted))),
+            child: Text('No cards yet. Tap "Add card" — just 4 easy questions.', textAlign: TextAlign.center, style: TextStyle(color: muted))),
       for (final c in p.cards)
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
@@ -548,19 +548,19 @@ class CardsPage extends StatelessWidget {
                   onSelected: (v) async {
                     if (v == 'edit') return editCard(context, c);
                     final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-                      title: Text('${c.name} hata dein?'), content: const Text('Is ke kharche bhi hat jayenge.'),
+                      title: Text('Remove ${c.name}?'), content: const Text('Its spends are removed too.'),
                       actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
                         TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Remove'))],
                     ));
                     if (ok == true) { p.cards.removeWhere((x) => x.id == c.id); p.spends.removeWhere((x) => x.card == c.id); p.save(); }
                   },
-                  itemBuilder: (_) => const [PopupMenuItem(value: 'edit', child: Text('Badlein')), PopupMenuItem(value: 'rm', child: Text('Hata dein'))],
+                  itemBuilder: (_) => const [PopupMenuItem(value: 'edit', child: Text('Edit')), PopupMenuItem(value: 'rm', child: Text('Remove'))],
                 ),
               ]),
               const Spacer(),
               Text('••••  ••••  ••••  ${c.last.isEmpty ? '••••' : c.last}', style: const TextStyle(color: Colors.white, fontSize: 18, letterSpacing: 2)),
               const SizedBox(height: 10),
-              Text('Bill har mahine ${c.stmt} ko · ${c.due} tak bharna${c.limit > 0 ? ' · limit ${pkr(c.limit)}' : ''}', style: const TextStyle(color: Colors.white70)),
+              Text('Bill comes on ${c.stmt} · pay by ${c.due}${c.limit > 0 ? ' · limit ${pkr(c.limit)}' : ''}', style: const TextStyle(color: Colors.white70)),
             ]),
           ),
         ),
@@ -583,11 +583,11 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: Plan.i,
         builder: (context, _) => Scaffold(
-          appBar: AppBar(title: const Text('Yaad dahani & backup')),
+          appBar: AppBar(title: const Text('Reminders & backup')),
           body: ListView(padding: const EdgeInsets.all(14), children: [
             box(pad: EdgeInsets.zero, child: SwitchListTile(
-              title: const Text('Bill ki yaad dahani', style: TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: const Text('Aakhri tareekh se 3 din pehle aur aakhri din, subah 10 baje'),
+              title: const Text('Bill reminders', style: TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: const Text('3 days before the last date, and on the last date, at 10 AM'),
               value: Plan.i.remindersOn,
               onChanged: (v) async {
                 if (v) await Permission.notification.request();
@@ -598,17 +598,17 @@ class _SettingsPageState extends State<SettingsPage> {
             box(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Text('Backup', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
               const SizedBox(height: 4),
-              const Text('Copy kar ke WhatsApp par khud ko bhej dein. Naye phone mein yahan paste kar ke wapas la sakte hain.', style: TextStyle(color: muted)),
+              const Text('Copy it and send it to yourself on WhatsApp. Paste it here on a new phone to bring everything back.', style: TextStyle(color: muted)),
               const SizedBox(height: 10),
               FilledButton.icon(
                 onPressed: () async {
                   await Clipboard.setData(ClipboardData(text: jsonEncode(Plan.i.toJson())));
                   _toast('Backup copied');
                 },
-                icon: const Icon(Icons.copy), label: const Text('Backup copy karein'),
+                icon: const Icon(Icons.copy), label: const Text('Copy backup'),
               ),
               const SizedBox(height: 16),
-              TextField(controller: _paste, maxLines: 4, decoration: const InputDecoration(labelText: 'Backup yahan paste karein')),
+              TextField(controller: _paste, maxLines: 4, decoration: const InputDecoration(labelText: 'Paste a backup here')),
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: () {
@@ -623,7 +623,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     _toast('That is not a valid backup');
                   }
                 },
-                icon: const Icon(Icons.restore), label: const Text('Wapas layein'),
+                icon: const Icon(Icons.restore), label: const Text('Restore'),
               ),
             ])),
           ]),
@@ -647,9 +647,9 @@ class ChakkarPage extends StatelessWidget {
       builder: (ctx) => StatefulBuilder(builder: (ctx, set) => Padding(
         padding: EdgeInsets.fromLTRB(18, 18, 18, MediaQuery.of(ctx).viewInsets.bottom + 18),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('Chakkar plan banayein', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          const Text('Make a rotation plan', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
           const SizedBox(height: 14),
-          const Text('1. Pehla kharcha kis card se kiya?', style: TextStyle(fontWeight: FontWeight.w700)),
+          const Text('1. Which card did you use first?', style: TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           Wrap(spacing: 8, children: [
             for (final k in p.cards)
@@ -657,12 +657,12 @@ class ChakkarPage extends StatelessWidget {
                   onSelected: (_) => set(() => start = k.id)),
           ]),
           const SizedBox(height: 14),
-          const Text('2. Kitni raqam?', style: TextStyle(fontWeight: FontWeight.w700)),
+          const Text('2. How much?', style: TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           TextField(controller: amt, keyboardType: TextInputType.number, style: const TextStyle(fontSize: 18),
-              decoration: const InputDecoration(hintText: 'jaise 180000', prefixText: 'Rs ')),
+              decoration: const InputDecoration(hintText: 'e.g. 180000', prefixText: 'Rs ')),
           const SizedBox(height: 14),
-          const Text('3. Kis tareekh ko?', style: TextStyle(fontWeight: FontWeight.w700)),
+          const Text('3. On which date?', style: TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           OutlinedButton.icon(
             icon: const Icon(Icons.event), label: Text(fmtY(date), style: const TextStyle(fontSize: 16)),
@@ -673,7 +673,7 @@ class ChakkarPage extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           FilledButton(style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)), onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Plan banayein', style: TextStyle(fontSize: 17))),
+              child: const Text('Make plan', style: TextStyle(fontSize: 17))),
         ]),
       )),
     );
@@ -688,66 +688,66 @@ class ChakkarPage extends StatelessWidget {
     final p = Plan.i, today = d0(DateTime.now());
     if (p.cards.length < 2) {
       return const Center(child: Padding(padding: EdgeInsets.all(28), child: Text(
-          'Chakkar ke liye dono cards chahiye.\n"Cards" mein ja kar Alfalah aur UBL dono add karein — har card ki bill tareekh aur aakhri tareekh ke saath.',
+          'Rotation needs both cards.\nGo to "Cards" and add Alfalah and UBL, each with its bill day and last day to pay.',
           textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 16))));
     }
     if (p.rotation == null) {
       return ListView(padding: const EdgeInsets.all(20), children: [
         const Icon(Icons.sync_alt, size: 60, color: navy),
         const SizedBox(height: 10),
-        const Text('Ek card ka bill doosre card se', textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+        const Text('Pay one card with the other', textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
-        const Text('Pehle card se kharcha karein. Us ki aakhri tareekh par doosre card se bill bharein. '
-            'Phir doosre card ki aakhri tareekh par pehle card se. App har baar ki tareekh aur raqam batayegi aur yaad dilayegi.',
+        const Text('Spend on the first card. On its last date to pay, pay it with the second card. '
+            'On the second card\'s last date, pay it with the first card again. The app shows every date and amount and reminds you.',
             textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 15)),
         const SizedBox(height: 20),
         FilledButton.icon(style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-            onPressed: () => _setup(context), icon: const Icon(Icons.add), label: const Text('Plan banayein', style: TextStyle(fontSize: 17))),
+            onPressed: () => _setup(context), icon: const Icon(Icons.add), label: const Text('Make plan', style: TextStyle(fontSize: 17))),
       ]);
     }
     final steps = p.steps();
-    final next = steps.where((s) => !s.first && !p.isDone(s)).cast<Step?>().firstWhere((_) => true, orElse: () => null);
+    final next = steps.where((s) => !s.first && !p.isDone(s)).cast<RotStep?>().firstWhere((_) => true, orElse: () => null);
     return ListView(padding: const EdgeInsets.fromLTRB(14, 14, 14, 30), children: [
       if (next != null)
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(color: navy, borderRadius: BorderRadius.circular(18)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(days(today, next.date) == 0 ? 'AAJ karna hai' : days(today, next.date) < 0 ? 'Tareekh guzar gayi!' : '${days(today, next.date)} din baad',
+            Text(days(today, next.date) == 0 ? 'DO IT TODAY' : days(today, next.date) < 0 ? 'Date has passed!' : 'In ${days(today, next.date)} days',
                 style: TextStyle(color: days(today, next.date) <= 1 ? const Color(0xFFFF8A80) : gold, fontWeight: FontWeight.w800, fontSize: 16)),
             const SizedBox(height: 4),
             Text(fmtY(next.date), style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
-            Text('${next.payer.name} card se ${next.paid!.name} ka bill bharein', style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600)),
+            Text('Pay ${next.paid!.name} with the ${next.payer.name} card', style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600)),
             Text(pkr(next.amount), style: const TextStyle(color: gold, fontSize: 22, fontWeight: FontWeight.w800)),
           ]),
         ),
       const SizedBox(height: 16),
-      const Text('Poora chakkar', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+      const Text('Full plan', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
       const SizedBox(height: 8),
       for (final st in steps) _step(context, p, st, today),
       const SizedBox(height: 8),
       Row(children: [
-        Expanded(child: OutlinedButton.icon(onPressed: () => _setup(context), icon: const Icon(Icons.edit), label: const Text('Plan badlein'))),
+        Expanded(child: OutlinedButton.icon(onPressed: () => _setup(context), icon: const Icon(Icons.edit), label: const Text('Change plan'))),
         const SizedBox(width: 10),
         Expanded(child: OutlinedButton.icon(
           onPressed: () async {
             final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-              title: const Text('Chakkar plan hata dein?'),
-              actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Nahi')),
-                TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Hata dein'))],
+              title: const Text('Delete the rotation plan?'),
+              actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('No')),
+                TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete'))],
             ));
             if (ok == true) { p.rotation = null; p.save(); }
           },
-          icon: const Icon(Icons.delete_outline), label: const Text('Hata dein'))),
+          icon: const Icon(Icons.delete_outline), label: const Text('Delete'))),
       ]),
       const SizedBox(height: 14),
-      const Text('Note: card se card ka bill bharne par kuch banks fee ya markup lete hain, aur qarz khatam nahi hota balke aage chalta hai. '
-          'Pehli dafa apne bank se charges pooch lein.', style: TextStyle(color: muted, fontSize: 13)),
+      const Text('Note: some banks charge a fee or markup when a card bill is paid with another card, and the debt does not end — it moves forward. '
+          'Ask your bank about charges first.', style: TextStyle(color: muted, fontSize: 13)),
     ]);
   }
 
-  Widget _step(BuildContext context, Plan p, Step st, DateTime today) {
+  Widget _step(BuildContext context, Plan p, RotStep st, DateTime today) {
     final done = st.first || p.isDone(st);
     final short = st.amount > st.payer.limit && st.payer.limit > 0;
     return Padding(
@@ -763,18 +763,18 @@ class ChakkarPage extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(st.first ? '${st.payer.name} card se kharcha' : '${st.payer.name} se ${st.paid!.name} ka bill bharein',
+            Text(st.first ? 'Spend on ${st.payer.name}' : 'Pay ${st.paid!.name} with ${st.payer.name}',
                 style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
             Text(pkr(st.amount), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-            Text('${st.payer.name} ka yeh kharcha ${fmt(p.cycleOf(st.payer, st.date).stmt)} ke bill mein · ${fmtY(st.nextDue)} tak dena '
-                '(${days(st.date, st.nextDue)} din)', style: const TextStyle(color: muted, fontSize: 13)),
-            if (short) Text('${st.payer.name} ki limit ${pkr(st.payer.limit)} hai — itni raqam nahi chalegi', style: const TextStyle(color: red, fontSize: 13)),
+            Text('On the ${st.payer.name} bill of ${fmt(p.cycleOf(st.payer, st.date).stmt)} · pay by ${fmtY(st.nextDue)} '
+                '(${days(st.date, st.nextDue)} days)', style: const TextStyle(color: muted, fontSize: 13)),
+            if (short) Text('${st.payer.name} limit is ${pkr(st.payer.limit)} — not enough for this amount', style: const TextStyle(color: red, fontSize: 13)),
           ]),
         ),
         if (!st.first)
           Column(children: [
             Checkbox(value: done, activeColor: green, onChanged: (_) => p.toggleDone(st)),
-            Text(done ? 'Ho gaya' : '', style: const TextStyle(color: green, fontSize: 11)),
+            Text(done ? 'Done' : '', style: const TextStyle(color: green, fontSize: 11)),
           ]),
       ])),
     );

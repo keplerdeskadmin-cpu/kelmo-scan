@@ -51,8 +51,8 @@ class Cycle {
 }
 
 /// One move of the "chakkar": on [date] use [payer] to pay [paid]'s bill.
-class Step {
-  Step(this.date, this.payer, this.paid, this.amount, this.nextDue, this.first);
+class RotStep {
+  RotStep(this.date, this.payer, this.paid, this.amount, this.nextDue, this.first);
   final DateTime date, nextDue; // nextDue = when the payer's own bill must be paid
   final CardInfo payer;
   final CardInfo? paid; // null on the first step (the first purchase)
@@ -101,7 +101,7 @@ class Plan extends ChangeNotifier {
         if (rotation != null) 'rotation': rotation};
 
   /// The chakkar: first purchase on card A, then on every due date the other card pays the bill.
-  List<Step> steps([int n = 12]) {
+  List<RotStep> steps([int n = 12]) {
     final r = rotation;
     if (r == null || cards.length < 2) return [];
     var payer = card('${r['start']}');
@@ -109,10 +109,10 @@ class Plan extends ChangeNotifier {
     final amount = (r['amount'] as num?)?.toDouble() ?? 0;
     var date = fromIso('${r['date']}');
     CardInfo? paid;
-    final out = <Step>[];
+    final out = <RotStep>[];
     for (var i = 0; i < n; i++) {
       final due = cycleOf(payer!, date).due;
-      out.add(Step(date, payer, paid, amount, due, i == 0));
+      out.add(RotStep(date, payer, paid, amount, due, i == 0));
       paid = payer;
       payer = cards.firstWhere((c) => c.id != paid!.id);
       date = due;
@@ -120,8 +120,8 @@ class Plan extends ChangeNotifier {
     return out;
   }
 
-  bool isDone(Step s) => ((rotation?['done'] as List?) ?? const []).contains(s.key);
-  void toggleDone(Step s) {
+  bool isDone(RotStep s) => ((rotation?['done'] as List?) ?? const []).contains(s.key);
+  void toggleDone(RotStep s) {
     final d = [...((rotation?['done'] as List?) ?? const [])];
     d.contains(s.key) ? d.remove(s.key) : d.add(s.key);
     rotation!['done'] = d;
@@ -216,8 +216,8 @@ class Plan extends ChangeNotifier {
             list.add({
               'id': '${c.id}${iso(due)}$before'.hashCode & 0x7fffffff,
               'at': at.millisecondsSinceEpoch,
-              'title': before == 0 ? '${c.name}: aaj bill bharne ka aakhri din' : '${c.name}: bill 3 din mein bharna hai',
-              'body': '${fmtY(due)} tak${amt != null ? ' · ${pkr(amt)}' : ''}',
+              'title': before == 0 ? '${c.name}: last day to pay is TODAY' : '${c.name}: bill due in 3 days',
+              'body': 'Pay by ${fmtY(due)}${amt != null ? ' · ${pkr(amt)}' : ''}',
             });
           }
         }
@@ -233,8 +233,8 @@ class Plan extends ChangeNotifier {
           list.add({
             'id': 'rot${st.key}$before'.hashCode & 0x7fffffff,
             'at': at.millisecondsSinceEpoch,
-            'title': before == 0 ? 'Aaj: ${st.payer.name} se ${st.paid!.name} ka bill bharein' : 'Kal: ${st.payer.name} se ${st.paid!.name} ka bill',
-            'body': '${pkr(st.amount)} · ${st.paid!.name} ki aakhri tareekh ${fmtY(st.date)}',
+            'title': before == 0 ? 'Today: pay ${st.paid!.name} with ${st.payer.name}' : 'Tomorrow: pay ${st.paid!.name} with ${st.payer.name}',
+            'body': '${pkr(st.amount)} · ${st.paid!.name} last date ${fmtY(st.date)}',
           });
         }
       }
