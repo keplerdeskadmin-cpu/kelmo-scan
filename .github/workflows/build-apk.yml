@@ -5,6 +5,8 @@ on:
     paths-ignore:
       - 'fkt/**'
       - '.github/workflows/fkt-apk.yml'
+      - 'cardplan/**'
+      - '.github/workflows/cardplan-apk.yml'
   workflow_dispatch:
 
 permissions:
