@@ -174,8 +174,8 @@ class Plan extends ChangeNotifier {
             list.add({
               'id': '${c.id}${iso(due)}$before'.hashCode & 0x7fffffff,
               'at': at.millisecondsSinceEpoch,
-              'title': before == 0 ? '${c.name}: bill due TODAY' : '${c.name}: bill due in 3 days',
-              'body': 'Pay by ${fmtY(due)}${amt != null ? ' · ${pkr(amt)}' : ''}',
+              'title': before == 0 ? '${c.name}: aaj bill bharne ka aakhri din' : '${c.name}: bill 3 din mein bharna hai',
+              'body': '${fmtY(due)} tak${amt != null ? ' · ${pkr(amt)}' : ''}',
             });
           }
         }
