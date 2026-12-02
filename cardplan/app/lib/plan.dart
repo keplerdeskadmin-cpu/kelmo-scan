@@ -50,6 +50,17 @@ class Cycle {
   final DateTime from, stmt, due;
 }
 
+/// One move of the "chakkar": on [date] use [payer] to pay [paid]'s bill.
+class Step {
+  Step(this.date, this.payer, this.paid, this.amount, this.nextDue, this.first);
+  final DateTime date, nextDue; // nextDue = when the payer's own bill must be paid
+  final CardInfo payer;
+  final CardInfo? paid; // null on the first step (the first purchase)
+  final double amount;
+  final bool first;
+  String get key => '${iso(date)}:${payer.id}';
+}
+
 class Bill {
   Bill(this.key, this.stmt, this.due, this.amount, this.estimated, this.min, this.paid, this.left, {this.upcoming = false});
   final String key;
@@ -69,6 +80,7 @@ class Plan extends ChangeNotifier {
   List<CardInfo> cards = [];
   List<Spend> spends = [];
   Map<String, Map<String, dynamic>> bills = {};
+  Map<String, dynamic>? rotation; // {start: cardId, amount, date: yyyy-mm-dd, done: [step keys]}
   late SharedPreferences _p;
 
   Future<void> load() async {
@@ -81,10 +93,40 @@ class Plan extends ChangeNotifier {
     cards = [for (final c in (j['cards'] as List? ?? [])) CardInfo.fromJson(c as Map<String, dynamic>)];
     spends = [for (final s in (j['spends'] as List? ?? [])) Spend.fromJson(s as Map<String, dynamic>)];
     bills = {for (final e in ((j['bills'] as Map?) ?? {}).entries) '${e.key}': Map<String, dynamic>.from(e.value as Map)};
+    rotation = j['rotation'] == null ? null : Map<String, dynamic>.from(j['rotation'] as Map);
   }
 
   Map<String, dynamic> toJson() =>
-      {'cards': [for (final c in cards) c.toJson()], 'spends': [for (final s in spends) s.toJson()], 'bills': bills};
+      {'cards': [for (final c in cards) c.toJson()], 'spends': [for (final s in spends) s.toJson()], 'bills': bills,
+        if (rotation != null) 'rotation': rotation};
+
+  /// The chakkar: first purchase on card A, then on every due date the other card pays the bill.
+  List<Step> steps([int n = 12]) {
+    final r = rotation;
+    if (r == null || cards.length < 2) return [];
+    var payer = card('${r['start']}');
+    if (payer == null) return [];
+    final amount = (r['amount'] as num?)?.toDouble() ?? 0;
+    var date = fromIso('${r['date']}');
+    CardInfo? paid;
+    final out = <Step>[];
+    for (var i = 0; i < n; i++) {
+      final due = cycleOf(payer!, date).due;
+      out.add(Step(date, payer, paid, amount, due, i == 0));
+      paid = payer;
+      payer = cards.firstWhere((c) => c.id != paid!.id);
+      date = due;
+    }
+    return out;
+  }
+
+  bool isDone(Step s) => ((rotation?['done'] as List?) ?? const []).contains(s.key);
+  void toggleDone(Step s) {
+    final d = [...((rotation?['done'] as List?) ?? const [])];
+    d.contains(s.key) ? d.remove(s.key) : d.add(s.key);
+    rotation!['done'] = d;
+    save();
+  }
 
   Future<void> save() async {
     await _p.setString('plan', jsonEncode(toJson()));
@@ -178,6 +220,22 @@ class Plan extends ChangeNotifier {
               'body': '${fmtY(due)} tak${amt != null ? ' · ${pkr(amt)}' : ''}',
             });
           }
+        }
+      }
+    }
+    if (on) {
+      final now = DateTime.now();
+      for (final st in steps()) {
+        if (st.first || isDone(st)) continue;
+        for (final before in [1, 0]) {
+          final at = DateTime(st.date.year, st.date.month, st.date.day - before, 10);
+          if (at.isBefore(now) || at.difference(now).inDays > 70) continue;
+          list.add({
+            'id': 'rot${st.key}$before'.hashCode & 0x7fffffff,
+            'at': at.millisecondsSinceEpoch,
+            'title': before == 0 ? 'Aaj: ${st.payer.name} se ${st.paid!.name} ka bill bharein' : 'Kal: ${st.payer.name} se ${st.paid!.name} ka bill',
+            'body': '${pkr(st.amount)} · ${st.paid!.name} ki aakhri tareekh ${fmtY(st.date)}',
+          });
         }
       }
     }

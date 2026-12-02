@@ -50,7 +50,7 @@ class _HomeState extends State<Home> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (Plan.i.remindersOn) await Permission.notification.request();
       Plan.i.scheduleReminders();
-      if (Plan.i.cards.isEmpty && mounted) _tab = 2;
+      if (Plan.i.cards.length < 2 && mounted) _tab = 3;
       if (mounted) setState(() {});
     });
   }
@@ -60,14 +60,16 @@ class _HomeState extends State<Home> {
         animation: Plan.i,
         builder: (context, _) => Scaffold(
           appBar: AppBar(
-            title: Text(['Card Planner', 'Kharche', 'Mere cards'][_tab], style: const TextStyle(fontWeight: FontWeight.w700)),
+            title: Text(['Chakkar plan', 'Card Planner', 'Kharche', 'Mere cards'][_tab], style: const TextStyle(fontWeight: FontWeight.w700)),
             actions: [
               IconButton(tooltip: 'Yaad dahani & backup', icon: const Icon(Icons.settings_outlined),
                   onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsPage()))),
             ],
           ),
-          body: [const Dashboard(), const SpendsPage(), const CardsPage()][_tab],
-          floatingActionButton: _tab == 2
+          body: [const ChakkarPage(), const Dashboard(), const SpendsPage(), const CardsPage()][_tab],
+          floatingActionButton: _tab == 0
+              ? null
+              : _tab == 3
               ? FloatingActionButton.extended(
                   backgroundColor: navy, foregroundColor: Colors.white,
                   onPressed: () => editCard(context, null), icon: const Icon(Icons.add_card), label: const Text('Add card'))
@@ -80,6 +82,7 @@ class _HomeState extends State<Home> {
             selectedIndex: _tab,
             onDestinationSelected: (i) => setState(() => _tab = i),
             destinations: const [
+              NavigationDestination(icon: Icon(Icons.sync_alt), selectedIcon: Icon(Icons.sync_alt), label: 'Chakkar'),
               NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: 'Aaj'),
               NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'Kharche'),
               NavigationDestination(icon: Icon(Icons.credit_card_outlined), selectedIcon: Icon(Icons.credit_card), label: 'Cards'),
@@ -626,4 +629,154 @@ class _SettingsPageState extends State<SettingsPage> {
           ]),
         ),
       );
+}
+
+// ───────── Chakkar: pay one card's bill with the other card, again and again
+class ChakkarPage extends StatelessWidget {
+  const ChakkarPage({super.key});
+
+  Future<void> _setup(BuildContext context) async {
+    final p = Plan.i;
+    final r = p.rotation;
+    var start = (r?['start'] as String?) ?? p.cards.first.id;
+    if (p.card(start) == null) start = p.cards.first.id;
+    var date = r == null ? d0(DateTime.now()) : fromIso('${r['date']}');
+    final amt = TextEditingController(text: r == null ? (p.card(start)!.limit > 0 ? p.card(start)!.limit.round().toString() : '') : '${(r['amount'] as num).round()}');
+    final ok = await showModalBottomSheet<bool>(
+      context: context, isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, set) => Padding(
+        padding: EdgeInsets.fromLTRB(18, 18, 18, MediaQuery.of(ctx).viewInsets.bottom + 18),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('Chakkar plan banayein', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 14),
+          const Text('1. Pehla kharcha kis card se kiya?', style: TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          Wrap(spacing: 8, children: [
+            for (final k in p.cards)
+              ChoiceChip(label: Text(k.name), selected: k.id == start, avatar: CircleAvatar(backgroundColor: k.col, radius: 6),
+                  onSelected: (_) => set(() => start = k.id)),
+          ]),
+          const SizedBox(height: 14),
+          const Text('2. Kitni raqam?', style: TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          TextField(controller: amt, keyboardType: TextInputType.number, style: const TextStyle(fontSize: 18),
+              decoration: const InputDecoration(hintText: 'jaise 180000', prefixText: 'Rs ')),
+          const SizedBox(height: 14),
+          const Text('3. Kis tareekh ko?', style: TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.event), label: Text(fmtY(date), style: const TextStyle(fontSize: 16)),
+            onPressed: () async {
+              final d = await showDatePicker(context: ctx, initialDate: date, firstDate: DateTime(2020), lastDate: DateTime(2100));
+              if (d != null) set(() => date = d);
+            },
+          ),
+          const SizedBox(height: 18),
+          FilledButton(style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)), onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Plan banayein', style: TextStyle(fontSize: 17))),
+        ]),
+      )),
+    );
+    final v = double.tryParse(amt.text.replaceAll(RegExp(r'[^\d.]'), ''));
+    if (ok != true || v == null || v <= 0) return;
+    p.rotation = {'start': start, 'amount': v, 'date': iso(date), 'done': <String>[]};
+    p.save();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Plan.i, today = d0(DateTime.now());
+    if (p.cards.length < 2) {
+      return const Center(child: Padding(padding: EdgeInsets.all(28), child: Text(
+          'Chakkar ke liye dono cards chahiye.\n"Cards" mein ja kar Alfalah aur UBL dono add karein — har card ki bill tareekh aur aakhri tareekh ke saath.',
+          textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 16))));
+    }
+    if (p.rotation == null) {
+      return ListView(padding: const EdgeInsets.all(20), children: [
+        const Icon(Icons.sync_alt, size: 60, color: navy),
+        const SizedBox(height: 10),
+        const Text('Ek card ka bill doosre card se', textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        const Text('Pehle card se kharcha karein. Us ki aakhri tareekh par doosre card se bill bharein. '
+            'Phir doosre card ki aakhri tareekh par pehle card se. App har baar ki tareekh aur raqam batayegi aur yaad dilayegi.',
+            textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 15)),
+        const SizedBox(height: 20),
+        FilledButton.icon(style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            onPressed: () => _setup(context), icon: const Icon(Icons.add), label: const Text('Plan banayein', style: TextStyle(fontSize: 17))),
+      ]);
+    }
+    final steps = p.steps();
+    final next = steps.where((s) => !s.first && !p.isDone(s)).cast<Step?>().firstWhere((_) => true, orElse: () => null);
+    return ListView(padding: const EdgeInsets.fromLTRB(14, 14, 14, 30), children: [
+      if (next != null)
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(color: navy, borderRadius: BorderRadius.circular(18)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(days(today, next.date) == 0 ? 'AAJ karna hai' : days(today, next.date) < 0 ? 'Tareekh guzar gayi!' : '${days(today, next.date)} din baad',
+                style: TextStyle(color: days(today, next.date) <= 1 ? const Color(0xFFFF8A80) : gold, fontWeight: FontWeight.w800, fontSize: 16)),
+            const SizedBox(height: 4),
+            Text(fmtY(next.date), style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            Text('${next.payer.name} card se ${next.paid!.name} ka bill bharein', style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600)),
+            Text(pkr(next.amount), style: const TextStyle(color: gold, fontSize: 22, fontWeight: FontWeight.w800)),
+          ]),
+        ),
+      const SizedBox(height: 16),
+      const Text('Poora chakkar', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 8),
+      for (final st in steps) _step(context, p, st, today),
+      const SizedBox(height: 8),
+      Row(children: [
+        Expanded(child: OutlinedButton.icon(onPressed: () => _setup(context), icon: const Icon(Icons.edit), label: const Text('Plan badlein'))),
+        const SizedBox(width: 10),
+        Expanded(child: OutlinedButton.icon(
+          onPressed: () async {
+            final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+              title: const Text('Chakkar plan hata dein?'),
+              actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Nahi')),
+                TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Hata dein'))],
+            ));
+            if (ok == true) { p.rotation = null; p.save(); }
+          },
+          icon: const Icon(Icons.delete_outline), label: const Text('Hata dein'))),
+      ]),
+      const SizedBox(height: 14),
+      const Text('Note: card se card ka bill bharne par kuch banks fee ya markup lete hain, aur qarz khatam nahi hota balke aage chalta hai. '
+          'Pehli dafa apne bank se charges pooch lein.', style: TextStyle(color: muted, fontSize: 13)),
+    ]);
+  }
+
+  Widget _step(BuildContext context, Plan p, Step st, DateTime today) {
+    final done = st.first || p.isDone(st);
+    final short = st.amount > st.payer.limit && st.payer.limit > 0;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: box(top: st.payer.col, child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SizedBox(
+          width: 62,
+          child: Column(children: [
+            Text('${st.date.day}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, height: 1)),
+            Text(fmtY(st.date).split(' ').sublist(1).join(' '), style: const TextStyle(color: muted, fontSize: 12)),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(st.first ? '${st.payer.name} card se kharcha' : '${st.payer.name} se ${st.paid!.name} ka bill bharein',
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+            Text(pkr(st.amount), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+            Text('${st.payer.name} ka yeh kharcha ${fmt(p.cycleOf(st.payer, st.date).stmt)} ke bill mein · ${fmtY(st.nextDue)} tak dena '
+                '(${days(st.date, st.nextDue)} din)', style: const TextStyle(color: muted, fontSize: 13)),
+            if (short) Text('${st.payer.name} ki limit ${pkr(st.payer.limit)} hai — itni raqam nahi chalegi', style: const TextStyle(color: red, fontSize: 13)),
+          ]),
+        ),
+        if (!st.first)
+          Column(children: [
+            Checkbox(value: done, activeColor: green, onChanged: (_) => p.toggleDone(st)),
+            Text(done ? 'Ho gaya' : '', style: const TextStyle(color: green, fontSize: 11)),
+          ]),
+      ])),
+    );
+  }
 }
