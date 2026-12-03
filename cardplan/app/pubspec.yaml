@@ -1,7 +1,7 @@
 name: card_planner
 description: Kepler Card Planner — which credit card to use, and when to pay.
 publish_to: 'none'
-version: 2.0.0+5
+version: 3.0.0+6
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
