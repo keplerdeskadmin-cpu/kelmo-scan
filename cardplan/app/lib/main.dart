@@ -747,7 +747,7 @@ class _TxnFormState extends State<TxnForm> {
                 border: red,
                 pad: const EdgeInsets.all(12),
                 child: Text(
-                    'Warning: paying ${c.name} with ${otherCard.name} is usually a CASH ADVANCE. The bank can charge a fee and markup from the same day, and there are no free days. This amount will be added to ${otherCard.name}.',
+                    'Warning: paying ${c!.name} with ${otherCard.name} is usually a CASH ADVANCE. The bank can charge a fee and markup from the same day, and there are no free days. This amount will be added to ${otherCard.name}.',
                     style: const TextStyle(fontSize: 14, height: 1.35))),
           ],
         ],
