@@ -202,7 +202,7 @@ class Plan extends ChangeNotifier {
   Future<void> scheduleReminders() async {
     final on = _p.getBool('reminders') ?? true;
     final list = <Map<String, Object>>[];
-    if (on) {
+    if (on && rotation == null) {
       final now = DateTime.now(), today = d0(now);
       for (final c in cards) {
         for (var m = -1; m < 3; m++) {
